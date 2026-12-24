@@ -7,6 +7,7 @@ on:
     paths:
       - docker/Dockerfile.guten-print
       - docker-bake.hcl
+      - utils/install-gutenprint.sh
     tags: ["gutenprint-*"]
 
 jobs:
@@ -45,13 +46,25 @@ jobs:
       - name: Build Gutenprint ARM64 tarball
         run: docker buildx bake --progress=plain guten-print
 
-      - name: Upload Gutenprint artifact
+      - name: Package offline installer
+        run: |
+          PKG_NAME="gutenprint-5.3.5-arm64-installer"
+          STAGE_DIR="dist/${PKG_NAME}"
+
+          mkdir -p "${STAGE_DIR}"
+          install -m 644 bin/lib/gutenprint-5.3.5-arm64.tar.gz "${STAGE_DIR}/gutenprint-5.3.5-arm64.tar.gz"
+          install -m 755 utils/install-gutenprint.sh "${STAGE_DIR}/install.sh"
+
+          tar -C dist -czf "dist/${PKG_NAME}.tar.gz" "${PKG_NAME}"
+          (cd dist && sha256sum "${PKG_NAME}.tar.gz" > "${PKG_NAME}.tar.gz.sha256")
+
+      - name: Upload Gutenprint offline installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: gutenprint-5.3.5-arm64
+          name: gutenprint-5.3.5-arm64-installer
           path: |
-            bin/lib/gutenprint-5.3.5-arm64.tar.gz
-            utils/install-gutenprint.sh
+            dist/gutenprint-5.3.5-arm64-installer.tar.gz
+            dist/gutenprint-5.3.5-arm64-installer.tar.gz.sha256
           if-no-files-found: error
 
       - name: Publish GitHub Release on tag
@@ -59,5 +72,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            bin/lib/gutenprint-5.3.5-arm64.tar.gz
-            utils/install-gutenprint.sh
+            dist/gutenprint-5.3.5-arm64-installer.tar.gz
+            dist/gutenprint-5.3.5-arm64-installer.tar.gz.sha256

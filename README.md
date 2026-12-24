@@ -26,6 +26,13 @@ From the repository root on your development machine, run:
 
 This script cross-compiles Gutenprint 5.3.5 for `arm64` via `docker buildx bake guten-print`, uploads `gutenprint-5.3.5-arm64.tar.gz` and `utils/install-gutenprint.sh` to the SBC, extracts the libraries/drivers into `/`, runs `ldconfig`, and restarts `cups`.
 
+**Offline install (from GitHub Releases / Workflow Artifacts):** copy `gutenprint-5.3.5-arm64-installer.tar.gz` onto the SBC and run:
+
+```bash
+tar -xzf gutenprint-5.3.5-arm64-installer.tar.gz
+./gutenprint-5.3.5-arm64-installer/install.sh
+```
+
 ## 2. Build and Deploy Binaries & Services
 
 Next, build the ARM64 binaries and deploy the systemd units:
@@ -41,6 +48,13 @@ This script:
    - `mount-sdcard.service` — mounts `/dev/mmcblk1p1` at `/mnt/sdcard` on boot and ensures `/mnt/sdcard/print-store` and `/mnt/sdcard/dev-tmp` exist.
    - `printer-auto-enable.timer` & `printer-auto-enable.service` — polls every 20 seconds and re-enables any disabled CUPS queues.
    - `print-server.service` — runs `~/bin/print-server` on port `8080` and verifies that it becomes active.
+
+**Offline install (from GitHub Releases / Workflow Artifacts):** copy `print-server-<version>-arm64-installer.tar.gz` onto the SBC and run:
+
+```bash
+tar -xzf print-server-*-arm64-installer.tar.gz
+./print-server-*-arm64-installer/install.sh
+```
 
 ## 3. First-Time Printer Setup (`print-cli-client`)
 

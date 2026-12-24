@@ -44,16 +44,35 @@ jobs:
       - name: Build ARM64 binaries
         run: docker buildx bake --progress=plain
 
-      - name: Upload binaries as workflow artifacts
+      - name: Package offline installer
+        run: |
+          TAG="$(git describe --tags --abbrev=0 2>/dev/null || echo untagged)"
+          COMMIT="$(git rev-parse --short HEAD)"
+          VERSION="${TAG}-${COMMIT}"
+          PKG_NAME="print-server-${VERSION}-arm64-installer"
+          STAGE_DIR="dist/${PKG_NAME}"
+
+          mkdir -p "${STAGE_DIR}/bin" "${STAGE_DIR}/utils"
+          install -m 755 bin/print-server "${STAGE_DIR}/bin/print-server"
+          install -m 755 bin/print-cli-client "${STAGE_DIR}/bin/print-cli-client"
+          install -m 755 utils/install-print-server.sh "${STAGE_DIR}/install.sh"
+          install -m 755 utils/mount-sdcard.sh "${STAGE_DIR}/utils/mount-sdcard.sh"
+          install -m 644 utils/mount-sdcard.service "${STAGE_DIR}/utils/mount-sdcard.service"
+          install -m 755 utils/printer-auto-enable.sh "${STAGE_DIR}/utils/printer-auto-enable.sh"
+          install -m 644 utils/printer-auto-enable.service "${STAGE_DIR}/utils/printer-auto-enable.service"
+          install -m 644 utils/printer-auto-enable.timer "${STAGE_DIR}/utils/printer-auto-enable.timer"
+          install -m 644 utils/print-server.service "${STAGE_DIR}/utils/print-server.service"
+
+          tar -C dist -czf "dist/${PKG_NAME}.tar.gz" "${PKG_NAME}"
+          (cd dist && sha256sum "${PKG_NAME}.tar.gz" > "${PKG_NAME}.tar.gz.sha256")
+
+      - name: Upload offline installer as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: print-server-arm64
+          name: print-server-arm64-installer
           path: |
-            bin/print-server
-            bin/print-cli-client
-            utils/mount-sdcard.sh
-            utils/mount-sdcard.service
-            utils/print-server.service
+            dist/print-server-*-arm64-installer.tar.gz
+            dist/print-server-*-arm64-installer.tar.gz.sha256
           if-no-files-found: error
 
       - name: Publish GitHub Release on tag
@@ -61,5 +80,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            bin/print-server
-            bin/print-cli-client
+            dist/print-server-*-arm64-installer.tar.gz
+            dist/print-server-*-arm64-installer.tar.gz.sha256

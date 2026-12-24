@@ -1,5 +1,6 @@
 .git/modules
 bin/
+dist/
 output/
 tmp/
 .vscode/
