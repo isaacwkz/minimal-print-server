@@ -1,22 +1,28 @@
 FROM ubuntu:jammy AS builder
 
+ARG DEBIAN_FRONTEND=noninteractive
+
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 
-# Add arm64 sources for cross-compilation
-RUN dpkg --add-architecture arm64 && \
-    sed -i 's/^deb http/deb [arch=amd64] http/' /etc/apt/sources.list && \
-    echo "deb [arch=arm64] https://ports.ubuntu.com/ubuntu-ports jammy main restricted universe multiverse" >> /etc/apt/sources.list && \
-    echo "deb [arch=arm64] https://ports.ubuntu.com/ubuntu-ports jammy-updates main restricted universe multiverse" >> /etc/apt/sources.list && \
-    echo "deb [arch=arm64] https://ports.ubuntu.com/ubuntu-ports jammy-security main restricted universe multiverse" >> /etc/apt/sources.list
-
-# Install necessary packages
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    gcc-aarch64-linux-gnu \
-    g++-aarch64-linux-gnu \
-    libcups2-dev:arm64 \
-    cmake \
-    git
+# Configure arm64 cross-compilation on non-arm64 hosts, or use native toolchain on arm64
+RUN set -eu; \
+    ARCH="$(dpkg --print-architecture)"; \
+    CROSS_PKGS=""; \
+    if [ "${ARCH}" != "arm64" ]; then \
+        dpkg --add-architecture arm64; \
+        sed -i "s/^deb http/deb [arch=${ARCH}] http/" /etc/apt/sources.list; \
+        echo "deb [arch=arm64] https://ports.ubuntu.com/ubuntu-ports jammy main restricted universe multiverse" >> /etc/apt/sources.list; \
+        echo "deb [arch=arm64] https://ports.ubuntu.com/ubuntu-ports jammy-updates main restricted universe multiverse" >> /etc/apt/sources.list; \
+        echo "deb [arch=arm64] https://ports.ubuntu.com/ubuntu-ports jammy-security main restricted universe multiverse" >> /etc/apt/sources.list; \
+        CROSS_PKGS="gcc-aarch64-linux-gnu g++-aarch64-linux-gnu"; \
+    fi; \
+    apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+        ${CROSS_PKGS} \
+        libcups2-dev:arm64 \
+        cmake \
+        git && \
+    rm -rf /var/lib/apt/lists/*
 
 # Copy the source code into the container
 COPY ./print-cli-client /code
