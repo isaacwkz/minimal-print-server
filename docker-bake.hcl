@@ -10,6 +10,10 @@ variable "DEST" {
     default = "./"
 }
 
+variable "APP_VERSION" {
+    default = ""
+}
+
 group "default" {
     targets = [
         "server",
@@ -19,6 +23,9 @@ group "default" {
 
 target "server" {
     dockerfile = "docker/Dockerfile.server"
+    args = {
+        APP_VERSION = "${APP_VERSION}"
+    }
     cache-from = ["type=local,src=${CACHE}/server-cache"]
     cache-to   = ["type=local,mode=max,dest=${CACHE}/server-cache"]
     output     = ["${DEST}/"]
@@ -26,6 +33,9 @@ target "server" {
 
 target "print-cli" {
     dockerfile = "docker/Dockerfile.print-cli"
+    args = {
+        APP_VERSION = "${APP_VERSION}"
+    }
     cache-from = ["type=local,src=${CACHE}/print-cli-cache"]
     cache-to   = ["type=local,mode=max,dest=${CACHE}/print-cli-cache"]
     output     = ["${DEST}/"]

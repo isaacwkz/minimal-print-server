@@ -92,6 +92,7 @@ Connect and power on your Canon SELPHY CP1500 printer(s) via USB, SSH into the S
 | `print-cli-client -e N` | Manually enable/resume `print-queue-N` |
 | `print-cli-client -p N -i PATH [-n COPIES]` | Submit test print job(s) to `print-queue-N` (default copies: `1`) |
 | `print-cli-client -c N` | Show pending copy count on `print-queue-N` |
+| `print-cli-client -v` | Show version (`<git-tag>-<commit>[-dirty]`) |
 | `print-cli-client -h` | Show CLI help message |
 
 ## Verification & Maintenance

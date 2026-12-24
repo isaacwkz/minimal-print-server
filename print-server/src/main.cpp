@@ -35,6 +35,7 @@ void printUsage(const char* prog_name) {
   std::cout << "  -d    Use development file storage path" << std::endl;
   std::cout << "  -p    Port to listen on. Default is " << default_port
             << std::endl;
+  std::cout << "  -v    Show version information" << std::endl;
   std::cout << "  -h    Show this help message" << std::endl;
 }
 
@@ -45,7 +46,7 @@ int main(int argc, char* argv[]) {
   int         port      = default_port;                   // Default port
   std::string file_path = prod_file_storage_path.data();  // Default file path
 
-  while ((opt = getopt(argc, argv, "dp:h")) != -1) {
+  while ((opt = getopt(argc, argv, "dp:vh")) != -1) {
     switch (opt) {
       case 'd':
         file_path = dev_file_storage_path.data();
@@ -65,6 +66,9 @@ int main(int argc, char* argv[]) {
         }
         logger::info("Configured listening port: " + std::to_string(port));
         break;
+      case 'v':
+        std::cout << app_version << std::endl;
+        return 0;
       case 'h':
         printUsage(argv[0]);
         return 0;

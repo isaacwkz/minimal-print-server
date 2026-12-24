@@ -45,9 +45,13 @@ ssh "${host}" 'chmod +x ~/bin/mount-sdcard.sh'
 sync_service mount-sdcard.service
 ssh "${host}" 'sudo systemctl is-enabled --quiet mount-sdcard.service || sudo systemctl enable mount-sdcard.service'
 
+sdcard_mounted=true
 if ssh "${host}" '! mountpoint -q /mnt/sdcard'; then
   echo "Starting mount-sdcard.service on ${host}..."
-  ssh "${host}" 'sudo systemctl start mount-sdcard.service'
+  if ! ssh "${host}" 'sudo systemctl start mount-sdcard.service'; then
+    echo "Warning: mount-sdcard.service failed to start (SD card may not be inserted); continuing..." >&2
+    sdcard_mounted=false
+  fi
 fi
 
 echo "Deploying printer-auto-enable script to ${host}..."
@@ -69,31 +73,30 @@ fi
 if ssh "${host}" 'test -f /etc/systemd/system/print-server.service'; then
   echo "Stopping existing print-server.service on ${host}..."
   ssh "${host}" 'sudo systemctl stop print-server.service'
-
-  echo "Copying binaries to ${host}..."
-  scp bin/print-server bin/print-cli-client "${host}:~/bin/"
-
-  sync_service print-server.service
-
-  echo "Starting print-server.service on ${host}..."
-  ssh "${host}" 'sudo systemctl start print-server.service'
 else
   echo "No print-server.service found; stopping any manual instance..."
   ssh "${host}" 'pkill -x print-server || true'
-
-  echo "Copying binaries to ${host}..."
-  scp bin/print-server bin/print-cli-client "${host}:~/bin/"
-
-  sync_service print-server.service
-
-  echo "Enabling and starting print-server.service on ${host}..."
-  ssh "${host}" 'sudo systemctl enable --now print-server.service'
 fi
 
-if ! ssh "${host}" 'sudo systemctl is-active --quiet print-server.service'; then
-  echo "print-server.service failed to start:" >&2
-  ssh "${host}" 'sudo systemctl status --no-pager -n 15 print-server.service' >&2 || true
-  exit 1
-fi
+echo "Copying binaries to ${host}..."
+scp bin/print-server bin/print-cli-client "${host}:~/bin/"
 
-echo "Deployment complete; print-server.service and printer-auto-enable.timer are active on ${host}."
+sync_service print-server.service
+ssh "${host}" 'sudo systemctl is-enabled --quiet print-server.service || sudo systemctl enable print-server.service'
+
+if [ "${sdcard_mounted}" = true ]; then
+  echo "Starting print-server.service on ${host}..."
+  ssh "${host}" 'sudo systemctl start print-server.service'
+
+  if ! ssh "${host}" 'sudo systemctl is-active --quiet print-server.service'; then
+    echo "print-server.service failed to start:" >&2
+    ssh "${host}" 'sudo systemctl status --no-pager -n 15 print-server.service' >&2 || true
+    exit 1
+  fi
+
+  echo "Deployment complete; print-server.service and printer-auto-enable.timer are active on ${host}."
+else
+  echo "Warning: skipping start of print-server.service because /mnt/sdcard is not mounted." >&2
+  echo "Deployment complete without SD card on ${host}; binaries and services are installed and enabled, and printer-auto-enable.timer is active."
+  echo "Insert the SD card and reboot (or run 'sudo systemctl start mount-sdcard.service print-server.service') to start print-server."
+fi

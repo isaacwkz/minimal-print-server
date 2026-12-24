@@ -3,6 +3,13 @@
 #include <cstddef>
 #include <string_view>
 
+#ifndef APP_VERSION
+#define APP_VERSION "unknown"
+#endif
+
+/* Build version */
+constexpr std::string_view app_version = APP_VERSION;
+
 /* Server constants */
 constexpr std::string_view print_endpoint  = "/print";
 constexpr std::string_view status_endpoint = "/status";

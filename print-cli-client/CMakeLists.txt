@@ -14,6 +14,53 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+set(APP_VERSION "" CACHE STRING "Application version string")
+if(NOT APP_VERSION)
+    find_package(Git QUIET)
+    if(GIT_FOUND)
+        execute_process(
+            COMMAND ${GIT_EXECUTABLE} describe --tags --abbrev=0
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+            OUTPUT_VARIABLE GIT_TAG
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+            RESULT_VARIABLE GIT_TAG_RES
+        )
+        if(NOT GIT_TAG_RES EQUAL 0 OR NOT GIT_TAG)
+            set(GIT_TAG "untagged")
+        endif()
+
+        execute_process(
+            COMMAND ${GIT_EXECUTABLE} rev-parse --short HEAD
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+            OUTPUT_VARIABLE GIT_COMMIT
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+            RESULT_VARIABLE GIT_COMMIT_RES
+        )
+        if(NOT GIT_COMMIT_RES EQUAL 0 OR NOT GIT_COMMIT)
+            set(GIT_COMMIT "unknown")
+        endif()
+
+        execute_process(
+            COMMAND ${GIT_EXECUTABLE} --no-optional-locks status --porcelain --ignore-submodules=all
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+            OUTPUT_VARIABLE GIT_STATUS
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+        )
+        if(GIT_STATUS)
+            set(GIT_DIRTY "-dirty")
+        else()
+            set(GIT_DIRTY "")
+        endif()
+
+        set(APP_VERSION "${GIT_TAG}-${GIT_COMMIT}${GIT_DIRTY}")
+    else()
+        set(APP_VERSION "unknown")
+    endif()
+endif()
+
 if(EXISTS "${CMAKE_SOURCE_DIR}/common")
     set(COMMON_DIR "${CMAKE_SOURCE_DIR}/common")
 else()
@@ -53,6 +100,10 @@ add_executable(${PROJECT_NAME} ${SOURCES} ${COMMON_SOURCES})
 target_include_directories(${PROJECT_NAME} PRIVATE
         ${APP_INC_DIRS}
         ${CUPS_INC}
+)
+
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    APP_VERSION="${APP_VERSION}"
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE

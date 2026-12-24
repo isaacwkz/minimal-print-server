@@ -1,0 +1,6 @@
+.git/modules
+bin/
+output/
+tmp/
+.vscode/
+**/.DS_Store

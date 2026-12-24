@@ -52,6 +52,7 @@ void printUsage(const char* prog_name) {
             << "N (requires -i, optional -n)\n"
             << "  -c N          Show pending copy count on "
             << printer_queue_name << "N\n"
+            << "  -v            Show version information\n"
             << "  -h            Show this help message\n\n"
             << "Options:\n"
             << "  -d URI        Device URI from -l (e.g. gutenprint53+usb://...)\n"
@@ -80,7 +81,7 @@ int main(int argc, char* argv[]) {
   bool        remove_printer = false;
   bool        print          = false;
 
-  while ((opt = getopt(argc, argv, "a:r:e:d:i:p:n:c:qlh")) != -1) {
+  while ((opt = getopt(argc, argv, "a:r:e:d:i:p:n:c:qlvh")) != -1) {
     switch (opt) {
       case 'a':
         queue_number = parseQueueNumber(optarg);
@@ -161,6 +162,9 @@ int main(int argc, char* argv[]) {
         }
         return 0;
       }
+      case 'v':
+        std::cout << app_version << std::endl;
+        return 0;
       case 'h':
         printUsage(argv[0]);
         return 0;

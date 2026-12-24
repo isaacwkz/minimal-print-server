@@ -33,9 +33,22 @@ COPY ./common/src /code/common/src
 RUN mkdir -p /out
 
 # Build the code
+ARG APP_VERSION=""
 WORKDIR /code
-RUN mkdir -p out && cd out && \
-    cmake .. && \
+RUN --mount=type=bind,target=/repo \
+    set -eu; \
+    VERSION="${APP_VERSION}"; \
+    if [ -z "${VERSION}" ]; then \
+        TAG="$(git -C /repo -c safe.directory=/repo describe --tags --abbrev=0 2>/dev/null || echo untagged)"; \
+        COMMIT="$(git -C /repo -c safe.directory=/repo rev-parse --short HEAD 2>/dev/null || echo unknown)"; \
+        DIRTY=""; \
+        if [ -n "$(git -C /repo -c safe.directory=/repo --no-optional-locks status --porcelain --ignore-submodules=all 2>/dev/null)" ]; then \
+            DIRTY="-dirty"; \
+        fi; \
+        VERSION="${TAG}-${COMMIT}${DIRTY}"; \
+    fi; \
+    mkdir -p out && cd out && \
+    cmake -DAPP_VERSION="${VERSION}" .. && \
     make -j$(nproc) && \
     cp print-cli-client /out/print-cli-client
 
